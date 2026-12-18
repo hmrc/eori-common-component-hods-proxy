@@ -1,7 +1,7 @@
 import sbt.Keys.*
 import sbt.*
 import uk.gov.hmrc.DefaultBuildSettings
-import uk.gov.hmrc.DefaultBuildSettings.{addTestReportOption, defaultSettings, scalaSettings, targetJvm}
+import uk.gov.hmrc.DefaultBuildSettings.{addTestReportOption, defaultSettings}
 
 import scala.language.postfixOps
 name := "eori-common-component-hods-proxy"
@@ -11,17 +11,21 @@ ThisBuild / scalaVersion := "3.9.0"
 
 lazy val commonSettings: Seq[Setting[?]] = defaultSettings()
 
+lazy val javaSettings: Seq[Setting[?]] = Seq(
+  // Override sbt-auto-build's default JVM target (Java 11) to match our Java 21 runtime.
+  uk.gov.hmrc.DefaultBuildSettings.targetJvm := "jvm-21",
+)
+
 lazy val microservice = (project in file("."))
   .enablePlugins(play.sbt.PlayScala, SbtDistributablesPlugin)
   .disablePlugins(sbt.plugins.JUnitXmlReportPlugin)
-  .settings(commonSettings, scoverageSettings)
   .settings(
+    commonSettings,
+    scoverageSettings,
+    javaSettings,
     libraryDependencies ++= AppDependencies.compile ++ AppDependencies.test,
     dependencyOverrides ++= AppDependencies.overrides,
     scoverageSettings,
-
-    // Override sbt-auto-build's default JVM target (Java 11) to match our Java 21 runtime.
-    uk.gov.hmrc.DefaultBuildSettings.targetJvm := "jvm-21",
   )
 
 lazy val unitTestSettings =
@@ -55,7 +59,4 @@ val it = project
   .dependsOn(microservice % "test->test") // the "test->test" allows reusing test code and test dependencies
   .settings(DefaultBuildSettings.itSettings())
   .settings(libraryDependencies ++= AppDependencies.test)
-  .settings(
-    // Override sbt-auto-build's default JVM target (Java 11) to match our Java 21 runtime.
-    uk.gov.hmrc.DefaultBuildSettings.targetJvm := "jvm-21",
-  )
+  .settings(javaSettings)
